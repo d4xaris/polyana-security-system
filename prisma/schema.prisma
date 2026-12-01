@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model faculty {
+  faculty_id    Int             @id @default(autoincrement())
+  name          String          @unique @db.VarChar(150)
+  student_group student_group[]
+}
+
+model student_group {
+  group_id   Int       @id @default(autoincrement())
+  faculty_id Int
+  name       String    @unique @db.VarChar(50)
+  faculty    faculty   @relation(fields: [faculty_id], references: [faculty_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_student_group_faculty")
+  student    student[]
+}
+
+model student {
+  student_id    Int           @id @default(autoincrement())
+  group_id      Int
+  full_name     String        @db.VarChar(150)
+  student_group student_group @relation(fields: [group_id], references: [group_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_student_group")
+  visit         visit[]
+}
+
+model visit {
+  visit_id             Int                    @id @default(autoincrement())
+  student_id           Int
+  visit_type           String                 @default("Відпочинок") @db.VarChar(50)
+  started_at           DateTime               @default(now()) @db.Timestamp(6)
+  ended_at             DateTime?              @db.Timestamp(6)
+  student              student                @relation(fields: [student_id], references: [student_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_visit_student")
+  incident             incident[]
+  incident_participant incident_participant[]
+
+  @@index([student_id])
+}
+
+model security_employee {
+  employee_id      Int                @id @default(autoincrement())
+  full_name        String             @db.VarChar(150)
+  position         String             @db.VarChar(100)
+  phone            String             @unique @db.VarChar(20)
+  email            String?            @unique @db.VarChar(150)
+  incident         incident[]
+  incident_comment incident_comment[]
+}
+
+model incident_type {
+  type_id  Int        @id @default(autoincrement())
+  name     String     @unique @db.VarChar(100)
+  incident incident[]
+}
+
+model incident_status {
+  status_id Int        @id @default(autoincrement())
+  name      String     @unique @db.VarChar(30)
+  incident  incident[]
+}
+
+model participant_role {
+  role_id              Int                   @id @default(autoincrement())
+  name                 String                @unique @db.VarChar(50)
+  incident_participant incident_participant[]
+}
+
+model incident {
+  incident_id          Int                   @id @default(autoincrement())
+  visit_id             Int
+  type_id              Int
+  employee_id          Int
+  status_id            Int                   @default(1)
+  occurred_at          DateTime              @db.Timestamp(6)
+  severity             String                @db.VarChar(20)
+  resolved_at          DateTime?             @db.Timestamp(6)
+  security_employee    security_employee     @relation(fields: [employee_id], references: [employee_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_incident_employee")
+  incident_status      incident_status       @relation(fields: [status_id], references: [status_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_incident_status")
+  incident_type        incident_type         @relation(fields: [type_id], references: [type_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_incident_type")
+  visit                visit                 @relation(fields: [visit_id], references: [visit_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_incident_visit")
+  incident_comment     incident_comment[]
+  incident_participant incident_participant[]
+}
+
+model incident_participant {
+  incident_id      Int
+  visit_id         Int
+  role_id          Int
+  incident         incident         @relation(fields: [incident_id], references: [incident_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participant_incident")
+  participant_role participant_role @relation(fields: [role_id], references: [role_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participant_role")
+  visit            visit            @relation(fields: [visit_id], references: [visit_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participant_visit")
+
+  @@id([incident_id, visit_id], map: "pk_incident_participant")
+}
+
+model incident_comment {
+  comment_id        Int               @id @default(autoincrement())
+  incident_id       Int
+  employee_id       Int
+  text              String
+  created_at        DateTime          @default(now()) @db.Timestamp(6)
+  incident          incident          @relation(fields: [incident_id], references: [incident_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_comment_incident")
+  security_employee security_employee @relation(fields: [employee_id], references: [employee_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_comment_employee")
+}
