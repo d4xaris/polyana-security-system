@@ -1,9 +1,11 @@
 import { prisma } from "../db";
-import { ConflictError, NotFoundError } from "../errors";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import {
   assertEndedAfterStarted,
   assertPositiveInt,
   assertValidDate,
+  normalizePagination,
+  type PaginationInput,
 } from "../validators";
 
 export async function endVisit(visitId: number, endedAt: Date = new Date()) {
@@ -34,4 +36,35 @@ export async function endVisit(visitId: number, endedAt: Date = new Date()) {
       include: { student: true },
     });
   });
+}
+export async function getStudentVisits(
+  studentId: number,
+  options: PaginationInput & { order?: "asc" | "desc" } = {},
+) {
+  assertPositiveInt(studentId, "studentId");
+  const { limit, offset } = normalizePagination(options);
+  const order = options.order ?? "desc";
+  if (order !== "asc" && order !== "desc") {
+    throw new ValidationError("order має бути asc або desc");
+  }
+
+  const student = await prisma.student.findFirst({
+    where: { student_id: studentId, deleted_at: null },
+    select: { student_id: true },
+  });
+  if (!student) {
+    throw new NotFoundError(`Студента ${studentId} не знайдено`);
+  }
+
+  const [items, total] = await prisma.$transaction([
+    prisma.visit.findMany({
+      where: { student_id: studentId },
+      orderBy: [{ started_at: order }, { visit_id: order }],
+      skip: offset,
+      take: limit,
+    }),
+    prisma.visit.count({ where: { student_id: studentId } }),
+  ]);
+
+  return { items, total, limit, offset };
 }

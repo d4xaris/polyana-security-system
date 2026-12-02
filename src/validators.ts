@@ -44,3 +44,28 @@ export function assertEndedAfterStarted(startedAt: Date, endedAt: Date): void {
     throw new ValidationError("ended_at має бути пізніше за started_at");
   }
 }
+
+export const DEFAULT_LIMIT = 20;
+export const MAX_LIMIT = 100;
+
+export interface PaginationInput {
+  limit?: number;
+  offset?: number;
+}
+
+export function normalizePagination(input: PaginationInput = {}): {
+  limit: number;
+  offset: number;
+} {
+  const limit = input.limit ?? DEFAULT_LIMIT;
+  const offset = input.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    throw new ValidationError(
+      `limit має бути цілим числом від 1 до ${MAX_LIMIT}`,
+    );
+  }
+  if (!Number.isInteger(offset) || offset < 0) {
+    throw new ValidationError("offset має бути цілим числом не менше 0");
+  }
+  return { limit, offset };
+}

@@ -5,7 +5,9 @@ import {
   assertPositiveInt,
   assertValidDate,
   normalizeFullName,
+  normalizePagination,
   normalizeVisitType,
+  type PaginationInput,
 } from "../validators";
 
 export interface RegisterStudentInput {
@@ -73,4 +75,77 @@ export async function registerStudentWithVisit(input: RegisterStudentInput) {
     }
     throw e;
   }
+}
+export async function softDeleteStudent(
+  studentId: number,
+  deletedAt: Date = new Date(),
+) {
+  assertPositiveInt(studentId, "studentId");
+  assertValidDate(deletedAt, "deletedAt");
+
+  return prisma.$transaction(async (tx) => {
+    const student = await tx.student.findFirst({
+      where: { student_id: studentId, deleted_at: null },
+      include: { visit: { where: { ended_at: null }, take: 1 } },
+    });
+    if (!student) {
+      throw new NotFoundError(
+        `Студента ${studentId} не знайдено або вже видалено`,
+      );
+    }
+    if (student.visit.length > 0) {
+      throw new ConflictError(
+        `Студент ${studentId} має відкритий візит (visit_id=${student.visit[0]!.visit_id})`,
+      );
+    }
+
+    const { count } = await tx.student.updateMany({
+      where: { student_id: studentId, deleted_at: null },
+      data: { deleted_at: deletedAt },
+    });
+    if (count === 0) {
+      throw new ConflictError(
+        `Студента ${studentId} уже видалено іншим запитом`,
+      );
+    }
+
+    return tx.student.findUniqueOrThrow({ where: { student_id: studentId } });
+  });
+}
+export interface GroupStudentRow {
+  student_id: number;
+  full_name: string;
+  group_name: string;
+  faculty_name: string;
+}
+
+export async function listGroupStudents(
+  groupId: number,
+  options: PaginationInput = {},
+) {
+  assertPositiveInt(groupId, "groupId");
+  const { limit, offset } = normalizePagination(options);
+
+  const group = await prisma.student_group.findUnique({
+    where: { group_id: groupId },
+  });
+  if (!group) {
+    throw new NotFoundError(`Групу ${groupId} не знайдено`);
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.$queryRaw<GroupStudentRow[]>`
+      SELECT s.student_id, s.full_name,
+             g.name AS group_name, f.name AS faculty_name
+      FROM student s
+      JOIN student_group g ON g.group_id = s.group_id
+      JOIN faculty f       ON f.faculty_id = g.faculty_id
+      WHERE s.group_id = ${groupId}
+        AND s.deleted_at IS NULL
+      ORDER BY s.full_name, s.student_id
+      LIMIT ${limit} OFFSET ${offset}`,
+    prisma.student.count({ where: { group_id: groupId, deleted_at: null } }),
+  ]);
+
+  return { items, total, limit, offset };
 }

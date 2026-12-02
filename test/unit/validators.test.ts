@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { ValidationError } from "../../src/errors";
 import {
+  DEFAULT_LIMIT,
   DEFAULT_VISIT_TYPE,
+  MAX_LIMIT,
   assertEndedAfterStarted,
   assertPositiveInt,
   assertValidDate,
   normalizeFullName,
+  normalizePagination,
   normalizeVisitType,
 } from "../../src/validators";
 
@@ -62,5 +65,30 @@ describe("assertEndedAfterStarted", () => {
     expect(() =>
       assertEndedAfterStarted(start, new Date("2026-11-01T09:00:00Z")),
     ).toThrow(ValidationError);
+  });
+});
+describe("normalizePagination", () => {
+  test("повертає значення за замовчуванням", () => {
+    expect(normalizePagination()).toEqual({ limit: DEFAULT_LIMIT, offset: 0 });
+  });
+
+  test("приймає коректні значення", () => {
+    expect(normalizePagination({ limit: MAX_LIMIT, offset: 40 })).toEqual({
+      limit: MAX_LIMIT,
+      offset: 40,
+    });
+  });
+
+  test("відхиляє некоректний limit", () => {
+    expect(() => normalizePagination({ limit: 0 })).toThrow(ValidationError);
+    expect(() => normalizePagination({ limit: MAX_LIMIT + 1 })).toThrow(
+      ValidationError,
+    );
+    expect(() => normalizePagination({ limit: 2.5 })).toThrow(ValidationError);
+  });
+
+  test("відхиляє некоректний offset", () => {
+    expect(() => normalizePagination({ offset: -1 })).toThrow(ValidationError);
+    expect(() => normalizePagination({ offset: 1.5 })).toThrow(ValidationError);
   });
 });
