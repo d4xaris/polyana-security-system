@@ -1,3 +1,5 @@
+# d4xaris
+
 # Аналітичні запити
 
 Реалізація SQL для інцидентів: [`src/services/incident-queries.ts`](../src/services/incident-queries.ts).
@@ -24,9 +26,9 @@ ORDER BY month DESC, incident_count DESC, t.type_id;
 
 Приклад для `minCount = 2` (`month` показано як дату):
 
-| type_id | type_name | month | incident_count |
-| --- | --- | --- | --- |
-| 1 | Конфлікт | 2026-11-01 | 2 |
+| type_id | type_name | month      | incident_count |
+| ------- | --------- | ---------- | -------------- |
+| 1       | Конфлікт  | 2026-11-01 | 2              |
 
 ## Топ працівників за кількістю призначених інцидентів
 
@@ -63,7 +65,7 @@ ORDER BY r.type_id, r.rank;
 
 Приклад для `topPerType = 1`:
 
-| type_id | type_name | employee_id | full_name | incident_count | rank |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Конфлікт | 1 | Тестовий охоронець | 1 | 1 |
-| 2 | Пошкодження | 2 | Інший охоронець | 2 | 1 |
+| type_id | type_name   | employee_id | full_name          | incident_count | rank |
+| ------- | ----------- | ----------- | ------------------ | -------------- | ---- |
+| 1       | Конфлікт    | 1           | Тестовий охоронець | 1              | 1    |
+| 2       | Пошкодження | 2           | Інший охоронець    | 2              | 1    |
