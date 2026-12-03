@@ -4,6 +4,7 @@ import {
   DEFAULT_LIMIT,
   DEFAULT_VISIT_TYPE,
   MAX_LIMIT,
+  assertDateRange,
   assertEndedAfterStarted,
   assertPositiveInt,
   assertValidDate,
@@ -90,5 +91,26 @@ describe("normalizePagination", () => {
   test("відхиляє некоректний offset", () => {
     expect(() => normalizePagination({ offset: -1 })).toThrow(ValidationError);
     expect(() => normalizePagination({ offset: 1.5 })).toThrow(ValidationError);
+  });
+});
+
+describe("assertDateRange", () => {
+  const a = new Date("2026-11-01T00:00:00Z");
+  const b = new Date("2026-12-01T00:00:00Z");
+
+  test("приймає відсутні межі та коректний діапазон", () => {
+    expect(() => assertDateRange()).not.toThrow();
+    expect(() => assertDateRange(a)).not.toThrow();
+    expect(() => assertDateRange(undefined, b)).not.toThrow();
+    expect(() => assertDateRange(a, b)).not.toThrow();
+  });
+
+  test("відхиляє from, що не раніший за to", () => {
+    expect(() => assertDateRange(b, a)).toThrow(ValidationError);
+    expect(() => assertDateRange(a, a)).toThrow(ValidationError);
+  });
+
+  test("відхиляє некоректну дату", () => {
+    expect(() => assertDateRange(new Date("abc"), b)).toThrow(ValidationError);
   });
 });
