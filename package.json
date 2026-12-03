@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/pg": "^8.23.1",
+    "prisma": "7.10.0"
+  },
+  "scripts": {
+    "seed": "bun src/seed.ts",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage"
+  }
+}

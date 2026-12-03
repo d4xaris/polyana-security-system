@@ -2,3 +2,5 @@
 .vscode
 .env
 node_modules
+src/generated
+.env.test
