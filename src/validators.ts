@@ -69,3 +69,10 @@ export function normalizePagination(input: PaginationInput = {}): {
   }
   return { limit, offset };
 }
+export function assertDateRange(from?: Date, to?: Date): void {
+  if (from !== undefined) assertValidDate(from, "from");
+  if (to !== undefined) assertValidDate(to, "to");
+  if (from && to && from.getTime() >= to.getTime()) {
+    throw new ValidationError("from має бути раніше за to");
+  }
+}
