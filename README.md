@@ -39,48 +39,59 @@
    cd db-intro-course
    ```
 
-2. Запустіть контейнери:
+2. Скопіюйте `.env.example` до `.env` і запустіть контейнери:
    ```bash
-   docker-compose up -d
+   cp .env.example .env
+   docker compose up -d
    ```
 
 3. Щоб зупинити контейнери виконайте:
    ```bash
-   docker-compose down
+   docker compose down
    ```
+
+### Запуск тестів у Docker
+
+```bash
+docker compose run --build --rm test
+```
+
+Compose збирає образ через `Containerfile`, чекає на окрему тестову PostgreSQL,
+застосовує міграції Prisma й запускає `bun test`. URL тестової бази задає
+сервіс `test` у `compose.yml`. Тести очищають таблиці, тому
+не запускайте кілька копій одночасно. Після тестів `docker compose --profile test stop test-db`
+зупиняє тестову базу й очищає її дані.
 
 ## Сервіси
 
 ### PostgreSQL
 
-- **Порт**: 5432
-- **Ім'я користувача**: postgres
-- **Пароль**: password123
-- **Скрипти ініціалізації**: Розмістіть ваші SQL-скрипти в директорії `init-scripts`, щоб вони виконувалися при запуску контейнера
+- **Порт з хоста**: 5433
+- **База, ім'я користувача й пароль**: `POSTGRES_DB`, `POSTGRES_USER` і `POSTGRES_PASSWORD` з `.env`
+- **Схема**: `bunx --bun prisma migrate deploy` з хоста після `bun install`
 
 ### pgAdmin
 
-- **URL**: http://localhost:8080
-- **Електронна пошта**: root@kpi.edu
-- **Пароль**: password123
+- **URL**: http://localhost:5050 (порт можна змінити через `PGADMIN_PORT`)
+- **Електронна пошта й пароль**: `PGADMIN_DEFAULT_EMAIL` і `PGADMIN_DEFAULT_PASSWORD` з `.env`
 
 ## Підключення до бази даних
 
 ### Використання pgAdmin
 
-1. Відкрийте http://localhost:8080 у вашому браузері
+1. Відкрийте http://localhost:5050 у вашому браузері
 2. Увійдіть, використовуючи вказані вище облікові дані
 3. Додайте новий сервер з наступними налаштуваннями:
    - Назва: Будь-яка назва на ваш вибір
    - Хост: postgres
    - Порт: 5432
-   - Ім'я користувача: postgres
-   - Пароль: password123
+   - Ім'я користувача: `POSTGRES_USER` з `.env`
+   - Пароль: `POSTGRES_PASSWORD` з `.env`
 
 ### Використання командного рядка
 
 ```bash
-docker exec -it db-intro-course_postgres_1 psql -U postgres
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 ---
 
@@ -102,5 +113,5 @@ docker exec -it db-intro-course_postgres_1 psql -U postgres
 ## Збереження даних
 
 Дані бази даних зберігаються в Docker volume:
-- `postgres_data`: Дані PostgreSQL
+- `postgres_data`: Дані PostgreSQL 18, змонтовані в `/var/lib/postgresql`
 - `pgadmin_data`: Конфігурація pgAdmin
