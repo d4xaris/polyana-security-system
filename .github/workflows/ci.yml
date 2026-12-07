@@ -1,0 +1,41 @@
+name: Continuous integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Code quality and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: bun run --bun prisma generate
+
+      - name: Check formatting with Biome
+        run: bun run format:check
+
+      - name: Check TypeScript types
+        run: bun run typecheck
+
+      - name: Run test suite on PostgreSQL 18
+        run: docker compose --env-file .env.example run --build --rm test
