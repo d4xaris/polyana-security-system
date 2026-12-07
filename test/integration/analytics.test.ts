@@ -1,11 +1,11 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { prisma } from "../../src/db";
-import { ValidationError } from "../../src/errors";
+import { prisma } from "#app/db";
+import { ValidationError } from "#app/errors";
 import {
   getTopStudentsByVisits,
   getVisitDurationStats,
   getVisitsByFacultyAndMonth,
-} from "../../src/services/analytics-service";
+} from "#app/services/analytics-service";
 import { createStudent } from "../fixtures/students";
 import { resetDb } from "../support/db";
 

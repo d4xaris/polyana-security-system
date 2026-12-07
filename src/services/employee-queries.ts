@@ -14,21 +14,27 @@ interface EmployeeSummary {
 
 const employeeSelect = { employee_id: true, full_name: true, position: true };
 
-export async function searchEmployees(name: string, options: PaginationInput = {}) {
+export async function searchEmployees(
+  name: string,
+  options: PaginationInput = {},
+) {
   const { limit, offset } = normalizePagination(options);
   const contains = normalizeFullName(name).replace(/[\\%_]/g, "\\$&");
   const where = { full_name: { contains } };
 
-  const [items, total] = await prisma.$transaction([
-    prisma.security_employee.findMany({
-      where,
-      select: employeeSelect,
-      orderBy: [{ full_name: "asc" }, { employee_id: "asc" }],
-      take: limit,
-      skip: offset,
-    }),
-    prisma.security_employee.count({ where }),
-  ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  const [items, total] = await prisma.$transaction(
+    [
+      prisma.security_employee.findMany({
+        where,
+        select: employeeSelect,
+        orderBy: [{ full_name: "asc" }, { employee_id: "asc" }],
+        take: limit,
+        skip: offset,
+      }),
+      prisma.security_employee.count({ where }),
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 
   return { items, total, limit, offset };
 }

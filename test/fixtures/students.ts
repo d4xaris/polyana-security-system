@@ -1,4 +1,4 @@
-import { prisma } from "../../src/db";
+import { prisma } from "#app/db";
 
 export async function createGroupWithFaculty(
   groupName = "ТЕСТ-01",
