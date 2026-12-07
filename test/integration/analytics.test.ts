@@ -6,7 +6,8 @@ import {
   getVisitDurationStats,
   getVisitsByFacultyAndMonth,
 } from "../../src/services/analytics-service";
-import { createStudent, resetDb } from "../helpers";
+import { createStudent } from "../fixtures/students";
+import { resetDb } from "../support/db";
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());

@@ -1,5 +1,5 @@
-import { prisma } from "../src/db";
-import { createGroupWithFaculty, createStudent, createVisit } from "./helpers";
+import { prisma } from "../../src/db";
+import { createGroupWithFaculty, createStudent, createVisit } from "./students";
 
 export const INCIDENT_DATE = new Date("2026-11-01T11:00:00Z");
 

@@ -27,6 +27,17 @@ export function normalizeVisitType(value: string | undefined): string {
   return type;
 }
 
+export function normalizeRequiredName(value: string, field: string, maxLength: number): string {
+  const name = value.trim();
+  if (name.length === 0) {
+    throw new ValidationError(`${field} не може бути порожньою`);
+  }
+  if ([...name].length > maxLength) {
+    throw new ValidationError(`${field} довша за ${maxLength} символів`);
+  }
+  return name;
+}
+
 export function assertPositiveInt(value: number, field: string): void {
   if (!Number.isInteger(value) || value <= 0) {
     throw new ValidationError(`${field} має бути додатним цілим числом`);
