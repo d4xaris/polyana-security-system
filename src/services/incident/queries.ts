@@ -1,11 +1,11 @@
-import { prisma } from "../../db";
-import { Prisma } from "../../generated/prisma/client";
-import { assertIncidentSeverity } from "../../incident-severity";
+import { prisma } from "#app/db";
+import { Prisma } from "#app/generated/prisma/client";
+import { assertIncidentSeverity } from "#app/incident-severity";
 import {
   assertPositiveInt,
   normalizePagination,
   type PaginationInput,
-} from "../../validators";
+} from "#app/validators";
 
 export async function listIncidents(
   filters: PaginationInput & { severity: string; statusId: number },
@@ -15,15 +15,18 @@ export async function listIncidents(
   const { limit, offset } = normalizePagination(filters);
   const where = { severity: filters.severity, status_id: filters.statusId };
 
-  const [items, total] = await prisma.$transaction([
-    prisma.incident.findMany({
-      where,
-      orderBy: [{ occurred_at: "desc" }, { incident_id: "desc" }],
-      take: limit,
-      skip: offset,
-    }),
-    prisma.incident.count({ where }),
-  ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  const [items, total] = await prisma.$transaction(
+    [
+      prisma.incident.findMany({
+        where,
+        orderBy: [{ occurred_at: "desc" }, { incident_id: "desc" }],
+        take: limit,
+        skip: offset,
+      }),
+      prisma.incident.count({ where }),
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 
   return { items, total, limit, offset };
 }

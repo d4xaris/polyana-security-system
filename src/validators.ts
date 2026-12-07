@@ -27,7 +27,11 @@ export function normalizeVisitType(value: string | undefined): string {
   return type;
 }
 
-export function normalizeRequiredName(value: string, field: string, maxLength: number): string {
+export function normalizeRequiredName(
+  value: string,
+  field: string,
+  maxLength: number,
+): string {
   const name = value.trim();
   if (name.length === 0) {
     throw new ValidationError(`${field} не може бути порожньою`);

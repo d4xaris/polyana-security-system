@@ -1,6 +1,6 @@
-import { prisma } from "../../db";
-import { Prisma } from "../../generated/prisma/client";
-import { assertPositiveInt } from "../../validators";
+import { prisma } from "#app/db";
+import { Prisma } from "#app/generated/prisma/client";
+import { assertPositiveInt } from "#app/validators";
 import { GroupHasStudentsError, GroupNotFoundError } from "./errors";
 
 export async function deleteGroup(groupId: number) {

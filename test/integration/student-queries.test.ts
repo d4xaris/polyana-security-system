@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { prisma } from "../../src/db";
-import { NotFoundError, ValidationError } from "../../src/errors";
-import { listGroupStudents } from "../../src/services/student-service";
-import { getStudentVisits } from "../../src/services/visit-service";
+import { prisma } from "#app/db";
+import { NotFoundError, ValidationError } from "#app/errors";
+import { listGroupStudents } from "#app/services/student-service";
+import { getStudentVisits } from "#app/services/visit-service";
 import {
   createGroupWithFaculty,
   createStudent,

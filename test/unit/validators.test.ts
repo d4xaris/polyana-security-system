@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ValidationError } from "../../src/errors";
+import { ValidationError } from "#app/errors";
 import {
   DEFAULT_LIMIT,
   DEFAULT_VISIT_TYPE,
@@ -11,7 +11,7 @@ import {
   normalizeFullName,
   normalizePagination,
   normalizeVisitType,
-} from "../../src/validators";
+} from "#app/validators";
 
 describe("normalizeFullName", () => {
   test("обрізає пробіли та стискає повтори", () => {

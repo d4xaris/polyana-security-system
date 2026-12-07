@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError } from "../../errors";
+import { ConflictError, NotFoundError } from "#app/errors";
 
 export class IncidentNotFoundError extends NotFoundError {
   constructor(incidentId: number) {

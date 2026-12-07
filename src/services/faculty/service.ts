@@ -1,6 +1,6 @@
-import { prisma } from "../../db";
-import { Prisma } from "../../generated/prisma/client";
-import { assertPositiveInt, normalizeRequiredName } from "../../validators";
+import { prisma } from "#app/db";
+import { Prisma } from "#app/generated/prisma/client";
+import { assertPositiveInt, normalizeRequiredName } from "#app/validators";
 import { FacultyCreationConflictError, FacultyNotFoundError } from "./errors";
 
 interface CreateFacultyInput {
@@ -20,7 +20,10 @@ export async function createFacultyWithGroups(input: CreateFacultyInput) {
       include: { student_group: true },
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
       throw new FacultyCreationConflictError();
     }
     throw error;

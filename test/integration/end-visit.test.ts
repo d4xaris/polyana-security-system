@@ -1,11 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { prisma } from "../../src/db";
-import {
-  ConflictError,
-  NotFoundError,
-  ValidationError,
-} from "../../src/errors";
-import { endVisit } from "../../src/services/visit-service";
+import { prisma } from "#app/db";
+import { ConflictError, NotFoundError, ValidationError } from "#app/errors";
+import { endVisit } from "#app/services/visit-service";
 import {
   createGroupWithFaculty,
   createStudent,

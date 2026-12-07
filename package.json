@@ -1,4 +1,7 @@
 {
+  "imports": {
+    "#app/*": "./src/*.ts"
+  },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
@@ -6,11 +9,16 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/bun": "^1.4.5",
     "@types/pg": "^8.23.1",
-    "prisma": "7.10.0"
+    "prisma": "7.10.0",
+    "typescript": "7.0.2"
   },
   "scripts": {
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "typecheck": "tsc --noEmit",
     "seed": "bun src/seed.ts",
     "test": "bun test",
     "test:coverage": "bun test --coverage"
