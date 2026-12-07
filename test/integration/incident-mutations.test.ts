@@ -2,8 +2,13 @@ import { afterAll, beforeEach, expect, test } from "bun:test";
 import { prisma } from "../../src/db";
 import { ConflictError, NotFoundError, ValidationError } from "../../src/errors";
 import {
+  IncidentAlreadyResolvedError,
+  ReassignmentEmployeeNotFoundError,
+} from "../../src/services/incident/errors";
+import {
   createIncidentWithParticipants,
   deleteIncident,
+  reassignIncident,
   resolveIncident,
   type CreateIncidentInput,
 } from "../../src/services/incident/service";
@@ -141,6 +146,58 @@ test("відкочує зміну статусу й часу, якщо авто�
     where: { incident_id: incident.incident_id },
   })).toMatchObject({ status_id: incident.status_id, resolved_at: null });
   expect(await prisma.incident_comment.count()).toBe(0);
+});
+
+async function reassignmentInput() {
+  const incident = await createIncidentWithParticipants(await incidentInput());
+  const replacement = await prisma.security_employee.create({
+    data: { full_name: "Інший тестовий працівник", position: "Тестова посада", phone: "001" },
+  });
+  const request = {
+    incidentId: incident.incident_id,
+    employeeId: replacement.employee_id,
+    comment: { employeeId: incident.employee_id, text: "Тестовий коментар" },
+  };
+  return { incident, request };
+}
+
+test("перепризначає відкритий інцидент і зберігає коментар від його автора", async () => {
+  const { incident, request } = await reassignmentInput();
+
+  const updated = await reassignIncident(request);
+
+  expect(updated).toMatchObject({
+    employee_id: request.employeeId,
+    status_id: incident.status_id,
+    resolved_at: null,
+    incident_comment: [{ employee_id: request.comment.employeeId, text: request.comment.text }],
+  });
+});
+
+test("не перепризначає закритий інцидент і не додає коментар", async () => {
+  const { incident, request } = await reassignmentInput();
+  const closed = await resolveIncident({
+    incidentId: request.incidentId,
+    comment: request.comment,
+    resolvedAt: RESOLVED_AT,
+  });
+
+  await expect(reassignIncident(request)).rejects.toBeInstanceOf(IncidentAlreadyResolvedError);
+
+  const where = { incident_id: request.incidentId };
+  expect((await prisma.incident.findUniqueOrThrow({ where })).employee_id).toBe(incident.employee_id);
+  expect(await prisma.incident_comment.count({ where })).toBe(closed.incident_comment.length);
+});
+
+test("відкочує перепризначення, якщо автор коментаря не існує", async () => {
+  const { incident, request } = await reassignmentInput();
+
+  await expect(reassignIncident({ ...request, comment: { ...request.comment, employeeId: 999 } }))
+    .rejects.toBeInstanceOf(ReassignmentEmployeeNotFoundError);
+
+  const where = { incident_id: request.incidentId };
+  expect((await prisma.incident.findUniqueOrThrow({ where })).employee_id).toBe(incident.employee_id);
+  expect(await prisma.incident_comment.count({ where })).toBe(0);
 });
 
 test("видаляє інцидент та залежні рядки, зберігаючи інші інциденти і довідники", async () => {
