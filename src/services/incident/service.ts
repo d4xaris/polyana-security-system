@@ -1,8 +1,13 @@
-import { prisma } from "../db";
-import { ConflictError, NotFoundError, ValidationError } from "../errors";
-import { Prisma } from "../generated/prisma/client";
-import { assertIncidentSeverity } from "../incident-severity";
-import { assertPositiveInt, assertValidDate } from "../validators";
+import { prisma } from "../../db";
+import { ConflictError, NotFoundError, ValidationError } from "../../errors";
+import { Prisma } from "../../generated/prisma/client";
+import { assertIncidentSeverity } from "../../incident-severity";
+import { assertPositiveInt, assertValidDate } from "../../validators";
+import {
+  IncidentAlreadyResolvedError,
+  IncidentNotFoundError,
+  ReassignmentEmployeeNotFoundError,
+} from "./errors";
 
 const NEW_STATUS = "Новий";
 const RESOLVED_STATUS = "Опрацьовано";
@@ -42,6 +47,12 @@ export interface ResolveIncidentInput {
   incidentId: number;
   comment: CommentInput;
   resolvedAt?: Date;
+}
+
+export interface ReassignIncidentInput {
+  incidentId: number;
+  employeeId: number;
+  comment: CommentInput;
 }
 
 function commentData(comment: CommentInput) {
@@ -160,10 +171,10 @@ export async function resolveIncident(input: ResolveIncidentInput) {
       if (count === 0) {
         const current = await tx.incident.findUnique({ where });
         if (!current) {
-          throw new NotFoundError(`Інцидент ${input.incidentId} не знайдено`);
+          throw new IncidentNotFoundError(input.incidentId);
         }
         if (current.resolved_at !== null || current.status_id === resolvedStatusId) {
-          throw new ConflictError(`Інцидент ${input.incidentId} уже опрацьовано`);
+          throw new IncidentAlreadyResolvedError(input.incidentId);
         }
         throw new ValidationError("resolvedAt не може бути раніше за occurred_at");
       }
@@ -181,6 +192,41 @@ export async function resolveIncident(input: ResolveIncidentInput) {
   }
 }
 
+export async function reassignIncident(input: ReassignIncidentInput) {
+  assertPositiveInt(input.incidentId, "incidentId");
+  assertPositiveInt(input.employeeId, "employeeId");
+  const comment = commentData(input.comment);
+  const where = { incident_id: input.incidentId };
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const resolvedStatusId = await statusId(tx, RESOLVED_STATUS);
+      const { count } = await tx.incident.updateMany({
+        where: { ...where, resolved_at: null, status_id: { not: resolvedStatusId } },
+        data: { employee_id: input.employeeId },
+      });
+      if (count === 0) {
+        const incident = await tx.incident.findUnique({
+          where,
+          select: { incident_id: true },
+        });
+        if (!incident) {
+          throw new IncidentNotFoundError(input.incidentId);
+        }
+        throw new IncidentAlreadyResolvedError(input.incidentId);
+      }
+
+      await tx.incident_comment.create({ data: { ...where, ...comment } });
+      return tx.incident.findUniqueOrThrow({ where, include: incidentDetails });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      throw new ReassignmentEmployeeNotFoundError();
+    }
+    throw error;
+  }
+}
+
 export async function deleteIncident(incidentId: number) {
   assertPositiveInt(incidentId, "incidentId");
   return prisma.$transaction(async (tx) => {
@@ -191,7 +237,7 @@ export async function deleteIncident(incidentId: number) {
       WHERE incident_id = ${incidentId}
       FOR UPDATE`;
     if (rows.length === 0) {
-      throw new NotFoundError(`Інцидент ${incidentId} не знайдено`);
+      throw new IncidentNotFoundError(incidentId);
     }
 
     const where = { incident_id: incidentId };

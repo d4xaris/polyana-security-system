@@ -7,7 +7,7 @@ import {
   listIncidentComments,
   listIncidents,
   rankEmployeesByIncidentType,
-} from "../../src/services/incident-queries";
+} from "../../src/services/incident/queries";
 import { resetDb } from "../helpers";
 import { createIncidentFixtures, INCIDENT_DATE } from "../incident-fixtures";
 

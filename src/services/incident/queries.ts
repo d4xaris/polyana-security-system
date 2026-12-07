@@ -1,11 +1,11 @@
-import { prisma } from "../db";
-import { Prisma } from "../generated/prisma/client";
-import { assertIncidentSeverity } from "../incident-severity";
+import { prisma } from "../../db";
+import { Prisma } from "../../generated/prisma/client";
+import { assertIncidentSeverity } from "../../incident-severity";
 import {
   assertPositiveInt,
   normalizePagination,
   type PaginationInput,
-} from "../validators";
+} from "../../validators";
 
 export async function listIncidents(
   filters: PaginationInput & { severity: string; statusId: number },

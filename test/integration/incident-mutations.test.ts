@@ -6,7 +6,7 @@ import {
   deleteIncident,
   resolveIncident,
   type CreateIncidentInput,
-} from "../../src/services/incident-service";
+} from "../../src/services/incident/service";
 import { resetDb } from "../helpers";
 import { createIncidentFixtures, INCIDENT_DATE } from "../incident-fixtures";
 
