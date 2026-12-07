@@ -15,8 +15,8 @@ import {
   createGroupWithFaculty,
   createStudent,
   createVisit,
-  resetDb,
-} from "../helpers";
+} from "../fixtures/students";
+import { resetDb } from "../support/db";
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());

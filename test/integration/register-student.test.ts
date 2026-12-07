@@ -6,7 +6,8 @@ import {
   ValidationError,
 } from "../../src/errors";
 import { registerStudentWithVisit } from "../../src/services/student-service";
-import { createGroupWithFaculty, resetDb } from "../helpers";
+import { createGroupWithFaculty } from "../fixtures/students";
+import { resetDb } from "../support/db";
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());

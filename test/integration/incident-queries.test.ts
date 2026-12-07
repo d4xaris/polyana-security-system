@@ -8,8 +8,8 @@ import {
   listIncidents,
   rankEmployeesByIncidentType,
 } from "../../src/services/incident/queries";
-import { resetDb } from "../helpers";
-import { createIncidentFixtures, INCIDENT_DATE } from "../incident-fixtures";
+import { createIncidentFixtures, INCIDENT_DATE } from "../fixtures/incidents";
+import { resetDb } from "../support/db";
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
