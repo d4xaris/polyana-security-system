@@ -1,6 +1,31 @@
 import { prisma } from "../../db";
-import { assertPositiveInt } from "../../validators";
-import { FacultyNotFoundError } from "./errors";
+import { Prisma } from "../../generated/prisma/client";
+import { assertPositiveInt, normalizeRequiredName } from "../../validators";
+import { FacultyCreationConflictError, FacultyNotFoundError } from "./errors";
+
+interface CreateFacultyInput {
+  name: string;
+  groupNames: readonly string[];
+}
+
+export async function createFacultyWithGroups(input: CreateFacultyInput) {
+  const name = normalizeRequiredName(input.name, "Назва факультету", 150);
+  const groups = input.groupNames.map((groupName) => ({
+    name: normalizeRequiredName(groupName, "Назва групи", 50),
+  }));
+
+  try {
+    return await prisma.faculty.create({
+      data: { name, student_group: { create: groups } },
+      include: { student_group: true },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new FacultyCreationConflictError();
+    }
+    throw error;
+  }
+}
 
 export async function listFacultyGroups(facultyId: number) {
   assertPositiveInt(facultyId, "facultyId");

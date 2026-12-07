@@ -1,4 +1,10 @@
-import { NotFoundError } from "../../errors";
+import { ConflictError, NotFoundError } from "../../errors";
+
+export class FacultyCreationConflictError extends ConflictError {
+  constructor() {
+    super("Назва факультету або однієї з груп дублюється");
+  }
+}
 
 export class FacultyNotFoundError extends NotFoundError {
   constructor(facultyId: number) {
