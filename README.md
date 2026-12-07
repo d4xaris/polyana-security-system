@@ -14,7 +14,10 @@
 ## Огляд
 
 Документація курсової: [схема й ERD](docs/schema.md) ·
-[аналітичні запити](docs/queries.md) · [внески команди](CONTRIBUTIONS.md).
+[внески команди](CONTRIBUTIONS.md).
+
+Код аналітичних запитів: [візити](src/services/analytics-service.ts) ·
+[інциденти](src/services/incident/queries.ts) · [працівники](src/services/employee-queries.ts).
 
 Цей репозиторій надає готове до використання середовище бази даних з використанням Docker контейнерів.  
 Середовище включає:
@@ -35,8 +38,8 @@
 
 1. Клонуйте цей репозиторій:
    ```bash
-   git clone https://github.com/ZheniaTrochun/db-intro-course.git
-   cd db-intro-course
+   git clone https://github.com/d4xaris/polyana-security-system.git
+   cd polyana-security-system
    ```
 
 2. Скопіюйте `.env.example` до `.env` і запустіть контейнери:

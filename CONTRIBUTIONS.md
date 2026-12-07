@@ -37,13 +37,22 @@ PostgreSQL, Docker Compose. Кожен учасник відповідає що�
 - [x] Аналітика: навантаження працівників відносно середнього (CTE та
   віконна функція) і працівники без інцидентів.
 - [x] Тести: успіх, помилки, відкат і порушення FK.
-- [x] Міграція `chk_incident_severity` та `chk_visit_dates` через `--create-only`.
-- [ ] Dockerfile застосунку, повний запуск через Compose і фінальні інструкції
-  в `README.md`, включно з налаштуванням окремої тестової БД.
+- [x] SQL-міграція з обмеженнями `chk_incident_severity` та `chk_visit_dates`.
+- [x] [`Containerfile`](Containerfile) і запуск тестів через Compose з окремою
+  PostgreSQL 18 ([PR #3](https://github.com/d4xaris/polyana-security-system/pull/3)).
+- [x] Форматування Biome, перевірка типів TypeScript та аліаси імпортів
+  ([PR #5](https://github.com/d4xaris/polyana-security-system/pull/5)).
+- [x] GitHub Actions для перевірок і запуску тестів
+  ([PR #6](https://github.com/d4xaris/polyana-security-system/pull/6)).
 
 ## Спільне
 
-- [ ] Окремі гілки фіч, pull request і рев'ю іншим учасником.
-- [ ] Перевірка повного стеку з нуля: `docker compose up`, міграції, `bun test`.
+- [x] Окремі гілки та pull requests для внесків.
+- [ ] Узгодити формат подання описів аналітичних запитів.
+- [ ] Рев’ю змін іншим учасником.
+- [x] Перевірка тестового стеку в [CI на `main`](https://github.com/d4xaris/polyana-security-system/actions/runs/47737875779):
+  окрема PostgreSQL 18, міграції та повний набір тестів.
+- [ ] Перевірити запуск середовища розробки з нуля за [README.md](README.md):
+  `docker compose up` і міграції.
 - [ ] Фінальна перевірка покриття бізнес-логіки (70%+) після інтеграції всіх внесків.
 - [ ] Перехресне читання коду перед співбесідою.
