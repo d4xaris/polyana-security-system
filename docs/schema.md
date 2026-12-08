@@ -155,7 +155,7 @@ erDiagram
 | `visit_id` | `INTEGER` | FK → `visit.visit_id`, основний візит інциденту |
 | `type_id` | `INTEGER` | FK → `incident_type.type_id` |
 | `employee_id` | `INTEGER` | FK → `security_employee.employee_id`, відповідальний |
-| `status_id` | `INTEGER` | FK → `incident_status.status_id`, DB default `1`; сервіс знаходить статус за назвою |
+| `status_id` | `INTEGER` | FK → `incident_status.status_id`; сервіс знаходить початковий статус за назвою |
 | `occurred_at` | `TIMESTAMP(6)` | Час події |
 | `severity` | `VARCHAR(20)` | Тяжкість: `Низький`, `Середній` або `Високий` за валідацією сервісу |
 | `resolved_at` | `TIMESTAMP(6)` | NULL до закриття; час опрацювання |
@@ -188,6 +188,7 @@ erDiagram
 | `visit_student_id_idx` | `visit (student_id)` | Історія візитів за студентом |
 | `incident_severity_status_occurred_idx` | `incident (severity, status_id, occurred_at DESC, incident_id DESC)` | Фільтр за тяжкістю й статусом та стабільний порядок сторінок |
 | `incident_comment_incident_created_idx` | `incident_comment (incident_id, created_at, comment_id)` | Вибірка коментарів у хронологічному порядку та пошук рядків для ручного каскаду |
+| `student_active_group_name_key` | `student (group_id, full_name) WHERE deleted_at IS NULL` | Не дозволяє двох активних студентів із тим самим ПІБ у групі навіть за одночасних запитів; архівні записи не заважають повторній реєстрації |
 
 PK і UNIQUE також мають індекси, зокрема PK `incident_participant` починається
 з `incident_id` і підтримує пошук учасників за інцидентом. Індекси відповідають
@@ -210,7 +211,12 @@ PK і UNIQUE також мають індекси, зокрема PK `incident_p
 - **Стан інциденту.** `status_id` відповідає за етап опрацювання, `resolved_at` —
   за момент закриття. Умовне оновлення ще відкритого інциденту та вставка
   коментаря відбуваються однією транзакцією.
-- **Валідація.** Поточні міграції ще не додають `chk_incident_severity` і
-  `chk_visit_dates`; ці `CHECK` виділені в окреме завдання в
-  [розподілі внесків](../CONTRIBUTIONS.md). Наразі тяжкість інциденту і порядок
-  дат візиту перевіряють відповідні сервіси.
+- **Обмеження БД.** `chk_incident_severity` дозволяє лише три значення
+  тяжкості; `chk_visit_dates` вимагає `ended_at > started_at` для завершеного
+  візиту. Їх доповнює валідація сервісів. Частковий унікальний індекс для
+  активних студентів визначено SQL-міграцією, оскільки Prisma-схема не
+  описує індекси з умовою `WHERE`.
+- **Час і контекст події.** Інцидент посилається на візит, але поточна
+  модель не вимагає, щоб його час належав часовому проміжку цього візиту:
+  подію можна зареєструвати після завершення візиту. Це свідомий компроміс
+  для пізньої реєстрації; час події треба вказати фактичний.

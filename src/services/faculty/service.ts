@@ -1,5 +1,6 @@
 import { prisma } from "#app/db";
 import { Prisma } from "#app/generated/prisma/client";
+import { ValidationError } from "#app/errors";
 import { assertPositiveInt, normalizeRequiredName } from "#app/validators";
 import { FacultyCreationConflictError, FacultyNotFoundError } from "./errors";
 
@@ -9,6 +10,9 @@ interface CreateFacultyInput {
 }
 
 export async function createFacultyWithGroups(input: CreateFacultyInput) {
+  if (input.groupNames.length === 0) {
+    throw new ValidationError("Потрібна хоча б одна група факультету");
+  }
   const name = normalizeRequiredName(input.name, "Назва факультету", 150);
   const groups = input.groupNames.map((groupName) => ({
     name: normalizeRequiredName(groupName, "Назва групи", 50),

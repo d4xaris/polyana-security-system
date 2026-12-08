@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import { prisma } from "#app/db";
+import { ValidationError } from "#app/errors";
 import { FacultyCreationConflictError } from "#app/services/faculty/errors";
 import { createFacultyWithGroups } from "#app/services/faculty/service";
 import {
@@ -28,6 +29,13 @@ test("створює факультет разом із двома групам�
       select: { name: true },
     }),
   ).toEqual([{ name: "ТЕСТ-01" }, { name: "ТЕСТ-02" }]);
+});
+
+test("не створює факультет без груп", async () => {
+  await expect(
+    createFacultyWithGroups({ name: "Порожній", groupNames: [] }),
+  ).rejects.toBeInstanceOf(ValidationError);
+  expect(await prisma.faculty.count()).toBe(0);
 });
 
 test("відкочує створення факультету та груп, якщо одна назва зайнята", async () => {

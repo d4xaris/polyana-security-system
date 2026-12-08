@@ -73,6 +73,23 @@ describe("registerStudentWithVisit", () => {
     expect(await prisma.visit.count()).toBe(1);
   });
 
+  test("паралельна реєстрація того самого студента створює лише один візит", async () => {
+    const group = await createGroupWithFaculty();
+    const input = { fullName: "Олександр Стеблевець", groupId: group.group_id };
+    const results = await Promise.allSettled([
+      registerStudentWithVisit(input),
+      registerStudentWithVisit(input),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    const failures = results.filter((result) => result.status === "rejected");
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.reason).toBeInstanceOf(ConflictError);
+    expect(await prisma.student.count()).toBe(1);
+    expect(await prisma.visit.count()).toBe(1);
+  });
+
   test("дозволяє однакове ім'я в іншій групі", async () => {
     const g1 = await createGroupWithFaculty("ТЕСТ-01", "Факультет 1");
     const g2 = await prisma.student_group.create({

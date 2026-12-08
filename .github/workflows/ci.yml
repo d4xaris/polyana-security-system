@@ -37,5 +37,5 @@ jobs:
       - name: Check TypeScript types
         run: bun run typecheck
 
-      - name: Run test suite on PostgreSQL 18
-        run: docker compose --env-file .env.example run --build --rm test
+      - name: Run test suite and coverage on PostgreSQL 18
+        run: docker compose --env-file .env.example run --build --rm test sh -ec 'bunx --bun prisma migrate deploy && bun run test:coverage'

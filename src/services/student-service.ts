@@ -66,12 +66,15 @@ export async function registerStudentWithVisit(input: RegisterStudentInput) {
       });
     });
   } catch (e) {
-    // група могла зникнути між перевіркою і вставкою
-    if (
-      e instanceof Prisma.PrismaClientKnownRequestError &&
-      e.code === "P2003"
-    ) {
-      throw new NotFoundError(`Групу ${input.groupId} не знайдено`);
+    if (e instanceof Prisma.PrismaClientKnownRequestError) {
+      if (e.code === "P2003") {
+        throw new NotFoundError(`Групу ${input.groupId} не знайдено`);
+      }
+      if (e.code === "P2002") {
+        throw new ConflictError(
+          "Студент з таким ім'ям уже зареєстрований у цій групі",
+        );
+      }
     }
     throw e;
   }

@@ -36,7 +36,7 @@ test("chk_incident_severity відхиляє недопустиму тяжкіс
   ).toEqual(incident);
 });
 
-test("chk_visit_dates дозволяє відкриті візити й нульову тривалість, але відхиляє кінець до початку", async () => {
+test("chk_visit_dates дозволяє відкриті візити, але вимагає додатну тривалість", async () => {
   const group = await createGroupWithFaculty();
   const student = await createStudent(group.group_id, "Тестовий студент");
   const startedAt = new Date("2026-11-01T10:00:00Z");
@@ -44,11 +44,11 @@ test("chk_visit_dates дозволяє відкриті візити й нуль
   expect(visit.ended_at).toBeNull();
 
   const where = { visit_id: visit.visit_id };
-  const ended = await prisma.visit.update({
-    where,
-    data: { ended_at: startedAt },
-  });
-  expect(ended.ended_at).toEqual(startedAt);
+  await expect(
+    Promise.resolve(
+      prisma.visit.update({ where, data: { ended_at: startedAt } }),
+    ),
+  ).rejects.toThrow("chk_visit_dates");
 
   await expect(
     Promise.resolve(prisma.$executeRaw`
@@ -56,5 +56,21 @@ test("chk_visit_dates дозволяє відкриті візити й нуль
     WHERE visit_id = ${visit.visit_id}
   `),
   ).rejects.toThrow("chk_visit_dates");
-  expect(await prisma.visit.findUnique({ where })).toEqual(ended);
+  expect((await prisma.visit.findUnique({ where }))?.ended_at).toBeNull();
+});
+
+test("частковий унікальний індекс не допускає дублікат активного студента, але дозволяє архівного", async () => {
+  const group = await createGroupWithFaculty();
+  const data = { group_id: group.group_id, full_name: "Марія Коваль" };
+  const first = await prisma.student.create({ data });
+  await expect(
+    Promise.resolve(prisma.student.create({ data })),
+  ).rejects.toThrow();
+  await prisma.student.update({
+    where: { student_id: first.student_id },
+    data: { deleted_at: new Date("2026-11-01T12:00:00Z") },
+  });
+  expect((await prisma.student.create({ data })).student_id).not.toBe(
+    first.student_id,
+  );
 });

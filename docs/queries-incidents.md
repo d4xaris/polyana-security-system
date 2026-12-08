@@ -2,7 +2,7 @@
 
 # Аналітичні запити
 
-Реалізація SQL для інцидентів: [`src/services/incident-queries.ts`](../src/services/incident-queries.ts).
+Реалізація SQL для інцидентів: [`src/services/incident/queries.ts`](../src/services/incident/queries.ts).
 Prisma передає аргументи як параметри PostgreSQL. Значення `COUNT(*)` і `ROW_NUMBER()` повертаються як `bigint` у TypeScript.
 
 ## Кількість інцидентів за типом і місяцем

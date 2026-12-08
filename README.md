@@ -14,16 +14,20 @@
 ## Огляд
 
 Документація курсової: [схема й ERD](docs/schema.md) ·
-[внески команди](CONTRIBUTIONS.md).
+[SQL і бізнес-питання](docs/queries.md) · [внески команди](CONTRIBUTIONS.md).
 
 Код аналітичних запитів: [візити](src/services/analytics-service.ts) ·
 [інциденти](src/services/incident/queries.ts) · [працівники](src/services/employee-queries.ts).
 
-Цей репозиторій надає готове до використання середовище бази даних з використанням Docker контейнерів.  
-Середовище включає:
+Це backend-система обліку візитів студентів та інцидентів для служби охорони.
+HTTP API обгортає транзакційні сценарії, запити й аналітику на базі PostgreSQL.
+Фронтенд за умовами курсової не потрібен. Compose запускає застосунок,
+PostgreSQL і допоміжний pgAdmin; окремий профіль запускає інтеграційні тести
+на ізольованій БД.
 
-- Сервер бази даних PostgreSQL
-- Веб-інтерфейс pgAdmin для управління базою даних
+**Стек:** TypeScript 7, Bun 1.4+, Prisma 7 (адаптер `pg`), PostgreSQL 18,
+Bun Test, Docker Compose. [Схема](prisma/schema.prisma) та
+[міграції](prisma/migrations) зберігаються в репозиторії.
 
 ## Передумови
 
@@ -31,6 +35,7 @@
 
 - [Docker](https://www.docker.com/get-started)
 - [Docker Compose](https://docs.docker.com/compose/install/)
+- Для локального запуску без контейнера застосунку: [Bun](https://bun.sh/)
 
 ## Початок роботи
 
@@ -42,11 +47,15 @@
    cd polyana-security-system
    ```
 
-2. Скопіюйте `.env.example` до `.env` і запустіть контейнери:
+2. Скопіюйте `.env.example` до `.env` і запустіть контейнери (Docker Engine
+   повинен працювати):
    ```bash
    cp .env.example .env
-   docker compose up -d
-   ```
+    docker compose up -d
+    ```
+   `app` дочекається готовності PostgreSQL, застосує міграції й запустить API.
+   Перевірте `curl http://localhost:3000/health` (або порт `APP_PORT` з `.env`).
+   За потреби перевірте логи: `docker compose logs -f app`.
 
 3. Щоб зупинити контейнери виконайте:
    ```bash
@@ -65,6 +74,59 @@ Compose збирає образ через `Containerfile`, чекає на ок
 не запускайте кілька копій одночасно. Після тестів `docker compose --profile test stop test-db`
 зупиняє тестову базу й очищає її дані.
 
+Окремий файл: `docker compose run --build --rm test sh -ec 'bunx --bun prisma migrate deploy && bun test test/integration/http.test.ts'`.
+Для локального запуску з Bun: `bun install --frozen-lockfile`,
+`bunx --bun prisma generate`, `bun run typecheck`, `bun run format:check`,
+`bun test test/unit/validators.test.ts`. Інтеграційні тести запускайте лише
+з `DATABASE_URL` **окремої тестової БД**, яка містить `test` у назві:
+вони очищають усі таблиці перед кожним тестом. Повний тестовий набір:
+`bun test`; звіт покриття: `bun run test:coverage`.
+На перевірці у Docker з PostgreSQL 18: 98 тестів, 96,64% рядків і 100%
+функцій за звітом Bun (показник включає HTTP-шар та згенерований Prisma Client).
+Після змін запускайте покриття повторно; CI друкує цей звіт.
+
+### Локальний запуск API та демонстраційні дані
+
+За наявності Bun і запущеної PostgreSQL (`docker compose up -d postgres`):
+
+```bash
+bun install --frozen-lockfile
+bunx --bun prisma generate
+bunx --bun prisma migrate deploy
+bun run start
+```
+
+Локальні команди читають `DATABASE_URL` із `.env`. `POST /api/students` потребує
+існуючу групу; її можна створити через API (`POST /api/faculties`), або
+завантажити приклади командою `bun run seed`. **Увага: seed повністю очищає
+основні таблиці (TRUNCATE) перед записом демо-даних. Не запускайте його на
+БД з потрібними даними.**
+
+### Приклади використання API
+
+```bash
+curl -X POST http://localhost:3000/api/faculties -H "Content-Type: application/json" -d '{"name":"ФІОТ","groupNames":["ІМ-67"]}'
+curl -X POST http://localhost:3000/api/students -H "Content-Type: application/json" -d '{"fullName":"Марія Коваль","groupId":1}'
+curl http://localhost:3000/api/groups/1?limit=10
+curl http://localhost:3000/api/analytics/visits-by-faculty
+```
+
+Другий запит поверне `visit[0].visit_id`. Завершити його можна через
+`POST /api/visits/{visitId}/end` з JSON `{"endedAt":"2026-12-08T12:00:00Z"}`
+(час має бути пізніше за `started_at`). Повний перелік маршрутів, параметри,
+відповіді й сценарій інциденту: [docs/api.md](docs/api.md).
+API — навчальне демо **без автентифікації**; порт застосунку Compose
+прив'язано лише до `127.0.0.1`, як і порти БД та pgAdmin; його не слід
+виставляти в інтернет. На вже заповненій БД нова міграція з унікальністю
+активних студентів вимагатиме спершу усунути дублікати ПІБ у тій самій групі.
+
+### Структура
+
+- `src/services/` — сценарії CRUD, вибірки й аналітика; `src/http.ts` — HTTP-обгортка.
+- `prisma/schema.prisma` та `prisma/migrations/` — модель і відтворювана схема.
+- `test/unit/`, `test/integration/` — тести без БД та з реальною PostgreSQL.
+- `docs/` — ERD, опис таблиць, SQL-запити й API.
+
 ## Сервіси
 
 ### PostgreSQL
@@ -72,6 +134,7 @@ Compose збирає образ через `Containerfile`, чекає на ок
 - **Порт з хоста**: 5433
 - **База, ім'я користувача й пароль**: `POSTGRES_DB`, `POSTGRES_USER` і `POSTGRES_PASSWORD` з `.env`
 - **Схема**: `bunx --bun prisma migrate deploy` з хоста після `bun install`
+- `app` застосовує міграції автоматично при запуску Compose.
 
 ### pgAdmin
 

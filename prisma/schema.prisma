@@ -76,7 +76,7 @@ model incident {
   visit_id             Int
   type_id              Int
   employee_id          Int
-  status_id            Int                   @default(1)
+  status_id            Int
   occurred_at          DateTime              @db.Timestamp(6)
   severity             String                @db.VarChar(20)
   resolved_at          DateTime?             @db.Timestamp(6)

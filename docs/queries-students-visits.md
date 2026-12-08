@@ -40,13 +40,15 @@ LIMIT $2 OFFSET $3;
 ```sql
 SELECT f.name AS faculty_name,
        to_char(date_trunc('month', v.started_at), 'YYYY-MM') AS month,
-       COUNT(*) AS visits_count,
-       COUNT(DISTINCT v.student_id) AS unique_students
+       COUNT(*)::int AS visits_count,
+       COUNT(DISTINCT v.student_id)::int AS unique_students
 FROM visit v
 JOIN student s ON s.student_id = v.student_id
 JOIN student_group g ON g.group_id = s.group_id
 JOIN faculty f ON f.faculty_id = g.faculty_id
-WHERE v.started_at >= $1 AND v.started_at < $2   -- необов'язкові
+WHERE TRUE
+  AND v.started_at >= $1  -- умова додається лише за наявності from
+  AND v.started_at < $2   -- умова додається лише за наявності to
 GROUP BY f.name, date_trunc('month', v.started_at)
 HAVING COUNT(*) >= $3
 ORDER BY month, f.name;
@@ -66,25 +68,27 @@ ORDER BY month, f.name;
 
 ```sql
 WITH finished AS (
-  SELECT visit_type,
-         EXTRACT(EPOCH FROM (ended_at - started_at)) / 60.0 AS minutes
-  FROM visit WHERE ended_at IS NOT NULL
+  SELECT v.visit_id, v.visit_type,
+         EXTRACT(EPOCH FROM (v.ended_at - v.started_at)) / 60.0 AS minutes
+  FROM visit v WHERE v.ended_at IS NOT NULL
 ),
 overall AS (SELECT AVG(minutes) AS overall_avg FROM finished)
-SELECT f.visit_type, COUNT(*) AS visits_count,
-       ROUND(AVG(f.minutes)::numeric, 1) AS avg_minutes,
-       ROUND((AVG(f.minutes) - o.overall_avg)::numeric, 1) AS diff_from_overall
+SELECT f.visit_type, COUNT(*)::int AS visits_count,
+       ROUND(AVG(f.minutes)::numeric, 1)::float8 AS avg_minutes,
+       ROUND(MIN(f.minutes)::numeric, 1)::float8 AS min_minutes,
+       ROUND(MAX(f.minutes)::numeric, 1)::float8 AS max_minutes,
+       ROUND((AVG(f.minutes) - o.overall_avg)::numeric, 1)::float8 AS diff_from_overall
 FROM finished f CROSS JOIN overall o
 GROUP BY f.visit_type, o.overall_avg
-ORDER BY AVG(f.minutes) DESC;
+ORDER BY AVG(f.minutes) DESC, f.visit_type;
 ```
 
 - CTE `finished` відкидає відкриті візити, `overall` дає одну загальну середню для порівняння.
 
-| visit_type       | visits_count | avg_minutes | diff_from_overall |
-| ---------------- | ------------ | ----------- | ----------------- |
-| Культурний захід | 4            | 140.0       | 11.4              |
-| Відпочинок       | 14           | 125.4       | -3.3              |
+| visit_type | visits_count | avg_minutes | min_minutes | max_minutes | diff_from_overall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Відпочинок | 3 | 80 | 60 | 120 | 2 |
+| Культурний захід | 2 | 75 | 30 | 120 | -3 |
 
 ### 3. Топ студентів за відвідуваністю: `getTopStudentsByVisits`
 
@@ -93,7 +97,8 @@ ORDER BY AVG(f.minutes) DESC;
 ```sql
 WITH student_stats AS (
   SELECT s.student_id, s.full_name, f.name AS faculty_name,
-         COUNT(v.visit_id) AS visits_count
+          COUNT(v.visit_id) AS visits_count,
+          COALESCE(SUM(EXTRACT(EPOCH FROM (v.ended_at - v.started_at))), 0) / 60.0 AS total_minutes
   FROM student s
   JOIN student_group g ON g.group_id = s.group_id
   JOIN faculty f ON f.faculty_id = g.faculty_id
@@ -103,17 +108,21 @@ WITH student_stats AS (
 ),
 ranked AS (
   SELECT *,
-         ROW_NUMBER() OVER (ORDER BY visits_count DESC, full_name) AS place,
+          ROW_NUMBER() OVER (ORDER BY visits_count DESC, full_name, student_id) AS place,
          RANK() OVER (PARTITION BY faculty_name ORDER BY visits_count DESC) AS rank_in_faculty
   FROM student_stats
 )
-SELECT * FROM ranked WHERE place <= $1 ORDER BY place;
+SELECT student_id, full_name, faculty_name,
+       visits_count::int AS visits_count,
+       ROUND(total_minutes::numeric, 1)::float8 AS total_minutes,
+       place::int AS place, rank_in_faculty::int AS rank_in_faculty
+FROM ranked WHERE place <= $1 ORDER BY place;
 ```
 
 - `ROW_NUMBER()` дає наскрізне місце, `RANK() ... PARTITION BY` місце на факультеті;
 - видалені студенти в рейтинг не потрапляють.
 
-| full_name                    | faculty_name | visits_count | place | rank_in_faculty |
-| ---------------------------- | ------------ | ------------ | ----- | --------------- |
-| Кізіленков Роман Федорович   | ФІОТ         | 2            | 1     | 1               |
-| Патронівна Псінка Потужнівна | ФПМ          | 2            | 2     | 1               |
+| full_name | faculty_name | visits_count | total_minutes | place | rank_in_faculty |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Руднікова Вероніка | ФІОТ | 3 | 210 | 1 | 1 |
+| Стеблевець Олександр | ФІОТ | 2 | 60 | 2 | 2 |

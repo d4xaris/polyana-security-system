@@ -1,9 +1,15 @@
 import { prisma } from "#app/db";
 
 export async function resetDb(): Promise<void> {
-  const url = process.env.DATABASE_URL ?? "";
-  if (!/test/i.test(url)) {
-    throw new Error("Відмова: DATABASE_URL не схожий на тестову БД");
+  const database = new URL(
+    process.env.DATABASE_URL ?? "postgresql://localhost/",
+  ).pathname
+    .slice(1)
+    .toLowerCase();
+  if (!database.endsWith("_test")) {
+    throw new Error(
+      "Відмова: назва тестової БД повинна закінчуватися на _test",
+    );
   }
   await prisma.$executeRawUnsafe(
     `TRUNCATE TABLE incident_comment, incident_participant, incident, visit,
