@@ -13,6 +13,7 @@ import {
 import {
   createFacultyWithGroups,
   listFacultyGroups,
+  listFacultyGroupsPage,
 } from "#app/services/faculty/service";
 import { deleteGroup } from "#app/services/group/service";
 import {
@@ -163,7 +164,13 @@ export async function handleRequest(request: Request): Promise<Response> {
       parts[3] === "groups" &&
       method === "GET"
     ) {
-      return json(await listFacultyGroups(id(parts[2]!)));
+      const facultyId = id(parts[2]!);
+      if (searchParams.has("limit") || searchParams.has("offset")) {
+        return json(
+          await listFacultyGroupsPage(facultyId, pagination(searchParams)),
+        );
+      }
+      return json(await listFacultyGroups(facultyId));
     }
     if (parts[1] === "groups" && parts.length === 3) {
       const groupId = id(parts[2]!);

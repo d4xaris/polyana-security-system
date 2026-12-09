@@ -11,7 +11,7 @@
 | Метод і маршрут | Призначення й параметри |
 | --- | --- |
 | `POST /api/faculties` | `{ "name": "ФІОТ", "groupNames": ["ІМ-67"] }`: факультет і групи атомарно |
-| `GET /api/faculties/{id}/groups` | Групи факультету |
+| `GET /api/faculties/{id}/groups` | Групи за назвою; з `limit` або `offset` повертає `{ items, total, limit, offset }`, інакше — масив усіх груп факультету |
 | `DELETE /api/groups/{id}` | Видалити порожню групу, для зайнятої — `409` |
 | `GET /api/groups/{id}?limit=20&offset=0` | Активні студенти групи разом із факультетом |
 | `POST /api/students` | `{ "fullName": "Марія Коваль", "groupId": 1, "visitType": "Відпочинок", "startedAt": "2026-11-01T10:00:00Z" }`; останні два поля необов'язкові |
