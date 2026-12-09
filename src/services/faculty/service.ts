@@ -1,7 +1,12 @@
 import { prisma } from "#app/db";
 import { Prisma } from "#app/generated/prisma/client";
 import { ValidationError } from "#app/errors";
-import { assertPositiveInt, normalizeRequiredName } from "#app/validators";
+import {
+  assertPositiveInt,
+  normalizePagination,
+  normalizeRequiredName,
+  type PaginationInput,
+} from "#app/validators";
 import { FacultyCreationConflictError, FacultyNotFoundError } from "./errors";
 
 interface CreateFacultyInput {
@@ -46,4 +51,33 @@ export async function listFacultyGroups(facultyId: number) {
   }
 
   return faculty.student_group;
+}
+
+export async function listFacultyGroupsPage(
+  facultyId: number,
+  options: PaginationInput,
+) {
+  assertPositiveInt(facultyId, "facultyId");
+  const { limit, offset } = normalizePagination(options);
+
+  const [faculty, items] = await prisma.$transaction(
+    [
+      prisma.faculty.findUnique({
+        where: { faculty_id: facultyId },
+        select: { _count: { select: { student_group: true } } },
+      }),
+      prisma.student_group.findMany({
+        where: { faculty_id: facultyId },
+        orderBy: { name: "asc" },
+        take: limit,
+        skip: offset,
+      }),
+    ],
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+  if (!faculty) {
+    throw new FacultyNotFoundError(facultyId);
+  }
+
+  return { items, total: faculty._count.student_group, limit, offset };
 }
