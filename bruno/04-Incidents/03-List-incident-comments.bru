@@ -1,0 +1,11 @@
+meta {
+  name: List incident comments with authors
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/incidents/{{incidentId}}/comments?limit=20&offset=0
+  body: none
+  auth: none
+}

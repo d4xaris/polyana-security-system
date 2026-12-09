@@ -104,6 +104,9 @@ bun run start
 
 ### Приклади використання API
 
+Для запитів у Bruno відкрийте колекцію [`bruno/`](bruno/) та дотримуйтесь
+[інструкції](bruno/README.md). Вона містить приклади всіх HTTP-маршрутів.
+
 ```bash
 curl -X POST http://localhost:3000/api/faculties -H "Content-Type: application/json" -d '{"name":"ФІОТ","groupNames":["ІМ-67"]}'
 curl -X POST http://localhost:3000/api/students -H "Content-Type: application/json" -d '{"fullName":"Марія Коваль","groupId":1}'

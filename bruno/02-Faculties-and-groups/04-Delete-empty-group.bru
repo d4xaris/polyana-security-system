@@ -1,0 +1,11 @@
+meta {
+  name: Delete empty group (destructive)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/groups/{{groupId}}
+  body: none
+  auth: none
+}

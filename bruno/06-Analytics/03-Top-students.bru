@@ -1,0 +1,11 @@
+meta {
+  name: Top students by visits
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/analytics/top-students?limit=10
+  body: none
+  auth: none
+}

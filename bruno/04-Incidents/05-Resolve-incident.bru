@@ -1,0 +1,24 @@
+meta {
+  name: Resolve incident
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/incidents/{{incidentId}}/resolve
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "comment": {
+      "employeeId": {{employeeId}},
+      "text": "Інцидент опрацьовано"
+    }
+  }
+}

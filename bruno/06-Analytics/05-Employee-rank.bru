@@ -1,0 +1,11 @@
+meta {
+  name: Employee ranking by incident type
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/analytics/employee-rank?topPerType=3
+  body: none
+  auth: none
+}

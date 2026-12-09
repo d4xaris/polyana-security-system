@@ -1,0 +1,19 @@
+meta {
+  name: End visit
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/visits/{{visitId}}/end
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {}
+}

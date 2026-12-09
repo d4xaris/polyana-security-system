@@ -1,0 +1,42 @@
+meta {
+  name: Create incident with participant and comment
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/incidents
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "visitId": {{visitId}},
+    "typeId": {{typeId}},
+    "employeeId": {{employeeId}},
+    "severity": "Середній",
+    "occurredAt": "{{occurredAt}}",
+    "participants": [
+      { "visitId": {{visitId}}, "roleId": {{roleId}} }
+    ],
+    "firstComment": {
+      "employeeId": {{employeeId}},
+      "text": "Зафіксовано в Bruno"
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("occurredAt", new Date().toISOString());
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("incidentId", res.body.incident_id);
+  }
+}

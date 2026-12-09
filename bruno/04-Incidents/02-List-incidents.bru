@@ -1,0 +1,11 @@
+meta {
+  name: List incidents by severity and status
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/incidents?severity=Середній&statusId={{statusId}}&limit=20&offset=0
+  body: none
+  auth: none
+}

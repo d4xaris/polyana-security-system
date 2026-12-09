@@ -1,0 +1,11 @@
+meta {
+  name: List faculty groups
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/faculties/{{facultyId}}/groups
+  body: none
+  auth: none
+}

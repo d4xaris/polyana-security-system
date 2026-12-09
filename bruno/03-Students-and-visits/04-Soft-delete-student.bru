@@ -1,0 +1,11 @@
+meta {
+  name: Soft delete student (destructive)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/students/{{studentId}}
+  body: none
+  auth: none
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Visits by faculty and month
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/analytics/visits-by-faculty?minVisits=1
+  body: none
+  auth: none
+}

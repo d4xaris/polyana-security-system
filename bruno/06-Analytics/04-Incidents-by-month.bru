@@ -1,0 +1,11 @@
+meta {
+  name: Incidents by type and month
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/analytics/incidents-by-month?minCount=1
+  body: none
+  auth: none
+}

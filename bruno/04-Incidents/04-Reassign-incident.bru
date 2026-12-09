@@ -1,0 +1,25 @@
+meta {
+  name: Reassign open incident
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/incidents/{{incidentId}}/reassign
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "employeeId": {{nextEmployeeId}},
+    "comment": {
+      "employeeId": {{employeeId}},
+      "text": "Передано іншому охоронцю через Bruno"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Hard delete incident (destructive)
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/incidents/{{incidentId}}
+  body: none
+  auth: none
+}
